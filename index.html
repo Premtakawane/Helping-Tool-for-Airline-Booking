@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>WNS Tools</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        font-family: "Inter", sans-serif;
+        background: #f5f5f5;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 20px;
+      }
+      .title {
+        font-size: 28px;
+        font-weight: 700;
+        color: #111;
+        margin-bottom: 6px;
+        text-align: center;
+      }
+      .subtitle {
+        font-size: 14px;
+        color: #888;
+        margin-bottom: 40px;
+        text-align: center;
+      }
+      .grid {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+        max-width: 400px;
+      }
+      .tool-link {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 20px;
+        background: #fff;
+        border: 1px solid #e0e0e0;
+        border-radius: 10px;
+        text-decoration: none;
+        color: #111;
+        font-size: 15px;
+        font-weight: 600;
+        transition:
+          border-color 0.15s,
+          box-shadow 0.15s;
+      }
+      .tool-link:hover {
+        border-color: #aaa;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      }
+      .tool-link span {
+        color: #bbb;
+        font-size: 18px;
+      }
+      .footer {
+        margin-top: 48px;
+        font-size: 12px;
+        color: #bbb;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="title">Helping Tools</div>
+    <div class="subtitle">Pick a tool to get started</div>
+    <div class="grid">
+      <a class="tool-link" href="address-generator.html"
+        >Address Generator <span>→</span></a
+      >
+      <a class="tool-link" href="currency-identifier.html"
+        >Currency Identifier <span>→</span></a
+      >
+      <a class="tool-link" href="rotate-me.html">Rotate Image <span>→</span></a>
+    </div>
+    <div class="footer">Helping Tool Suite · V1</div>
+  </body>
+</html>

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Currency Identifier</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    :root{--bg:#f5f5f5;--card:#fff;--border:#e0e0e0;--text:#111;--muted:#888;--accent:#111;--radius:8px;--font:'Inter',sans-serif}
+    body{font-family:var(--font);background:var(--bg);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:40px 20px 80px}
+    nav{display:flex;gap:8px;margin-bottom:36px;border:1px solid var(--border);border-radius:var(--radius);padding:4px;background:#fff}
+    nav a,nav button{padding:8px 18px;border-radius:6px;font-family:var(--font);font-size:13px;font-weight:600;border:none;background:none;color:var(--muted);cursor:pointer;text-decoration:none;transition:all .15s}
+    nav a.active,nav button.active{background:var(--accent);color:#fff}
+    nav a:hover:not(.active),nav button:hover:not(.active){color:var(--text)}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:28px;width:100%;max-width:640px}
+    h1{font-size:22px;font-weight:700;color:var(--text);margin-bottom:4px}
+    .subtitle{font-size:13px;color:var(--muted);margin-bottom:24px}
+    /* INPUTS */
+    .input-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+    .field{display:flex;flex-direction:column;gap:5px}
+    .field label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+    .field input{padding:11px 14px;border:1px solid var(--border);border-radius:var(--radius);font-family:var(--font);font-size:14px;color:var(--text);outline:none;transition:border .15s}
+    .field input:focus{border-color:var(--accent)}
+    /* BUTTONS */
+    .btn-row{display:flex;gap:8px;margin-bottom:24px}
+    .btn{padding:10px 20px;border-radius:var(--radius);font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer;border:1px solid;transition:all .15s}
+    .btn-primary{background:var(--accent);color:#fff;border-color:var(--accent);flex:1}
+    .btn-primary:hover{background:#333}
+    .btn-ghost{background:#fff;color:var(--muted);border-color:var(--border)}
+    .btn-ghost:hover{color:var(--text);border-color:#bbb}
+    /* RESULTS */
+    .results{display:flex;flex-direction:column;gap:10px}
+    .result-card{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid var(--border);border-radius:var(--radius);background:#fafafa;animation:fadeUp .2s ease both}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+    .symbol-box{width:48px;height:48px;border-radius:var(--radius);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;flex-shrink:0;border:1px solid var(--border);background:#fff}
+    .res-info{flex:1}
+    .res-code{font-size:15px;font-weight:700;color:var(--text)}
+    .res-name{font-size:12px;color:var(--muted);margin-top:1px}
+    .res-country{font-size:12px;color:var(--muted);margin-top:2px}
+    .flag{font-size:26px}
+    .empty{text-align:center;padding:36px 0;color:var(--muted);font-size:14px}
+    .no-result{text-align:center;padding:24px;color:var(--muted);font-size:14px;border:1px dashed var(--border);border-radius:var(--radius)}
+    .live-badge{font-size:11px;color:#16a34a;font-weight:600;margin-left:4px}
+  </style>
+</head>
+<body>
+<nav>
+  <a href="address-generator.html">Address Generator</a>
+  <button class="active">Currency Identifier</button>
+  <a href="rotate-me.html">Rotate Image</a>
+</nav>
+
+<div class="card">
+  <h1>Currency Identifier <span class="live-badge">● Live</span></h1>
+  <p class="subtitle">Paste a symbol and optionally add an airport IATA code to narrow down results.</p>
+
+  <div class="input-row">
+    <div class="field">
+      <label>Currency Symbol</label>
+      <input type="text" id="symbolInput" placeholder="e.g. $ £ ₹ €" maxlength="5" oninput="searchCurrency()" autocomplete="off"/>
+    </div>
+    <div class="field">
+      <label>Departure IATA (Optional)</label>
+      <input type="text" id="iataInput" placeholder="e.g. JFK LHR BOM" maxlength="3" oninput="searchCurrency()" autocomplete="off"/>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="searchCurrency()">Search</button>
+    <button class="btn btn-ghost" onclick="clearSearch()">Clear</button>
+  </div>
+
+  <div class="results" id="results">
+    <div class="empty">Enter a currency symbol above to get started.</div>
+  </div>
+</div>
+
+<script>
+const IATA_MAP={JFK:"US",LAX:"US",ORD:"US",ATL:"US",SFO:"US",MIA:"US",BOS:"US",SEA:"US",DFW:"US",DEN:"US",LHR:"GB",LGW:"GB",MAN:"GB",EDI:"GB",CDG:"FR",ORY:"FR",FRA:"DE",MUC:"DE",DUS:"DE",NRT:"JP",HND:"JP",KIX:"JP",BOM:"IN",DEL:"IN",BLR:"IN",MAA:"IN",HYD:"IN",SYD:"AU",MEL:"AU",BNE:"AU",YYZ:"CA",YVR:"CA",YUL:"CA",GRU:"BR",GIG:"BR",MEX:"MX",FCO:"IT",MXP:"IT",MAD:"ES",BCN:"ES",AMS:"NL",SIN:"SG",DXB:"AE",AUH:"AE"};
+
+const CURRENCIES=[
+  {symbol:"$",code:"USD",name:"US Dollar",countries:["US"],flag:"🇺🇸"},
+  {symbol:"$",code:"CAD",name:"Canadian Dollar",countries:["CA"],flag:"🇨🇦"},
+  {symbol:"$",code:"AUD",name:"Australian Dollar",countries:["AU"],flag:"🇦🇺"},
+  {symbol:"$",code:"NZD",name:"New Zealand Dollar",countries:["NZ"],flag:"🇳🇿"},
+  {symbol:"$",code:"SGD",name:"Singapore Dollar",countries:["SG"],flag:"🇸🇬"},
+  {symbol:"$",code:"HKD",name:"Hong Kong Dollar",countries:["HK"],flag:"🇭🇰"},
+  {symbol:"€",code:"EUR",name:"Euro",countries:["DE","FR","IT","ES","NL","PT","GR","AT","BE","FI","IE"],flag:"🇪🇺"},
+  {symbol:"£",code:"GBP",name:"British Pound",countries:["GB"],flag:"🇬🇧"},
+  {symbol:"¥",code:"JPY",name:"Japanese Yen",countries:["JP"],flag:"🇯🇵"},
+  {symbol:"¥",code:"CNY",name:"Chinese Yuan",countries:["CN"],flag:"🇨🇳"},
+  {symbol:"₹",code:"INR",name:"Indian Rupee",countries:["IN"],flag:"🇮🇳"},
+  {symbol:"₩",code:"KRW",name:"South Korean Won",countries:["KR"],flag:"🇰🇷"},
+  {symbol:"₺",code:"TRY",name:"Turkish Lira",countries:["TR"],flag:"🇹🇷"},
+  {symbol:"₽",code:"RUB",name:"Russian Ruble",countries:["RU"],flag:"🇷🇺"},
+  {symbol:"฿",code:"THB",name:"Thai Baht",countries:["TH"],flag:"🇹🇭"},
+  {symbol:"₴",code:"UAH",name:"Ukrainian Hryvnia",countries:["UA"],flag:"🇺🇦"},
+  {symbol:"₦",code:"NGN",name:"Nigerian Naira",countries:["NG"],flag:"🇳🇬"},
+  {symbol:"R",code:"ZAR",name:"South African Rand",countries:["ZA"],flag:"🇿🇦"},
+  {symbol:"kr",code:"SEK",name:"Swedish Krona",countries:["SE"],flag:"🇸🇪"},
+  {symbol:"kr",code:"NOK",name:"Norwegian Krone",countries:["NO"],flag:"🇳🇴"},
+  {symbol:"kr",code:"DKK",name:"Danish Krone",countries:["DK"],flag:"🇩🇰"},
+  {symbol:"CHF",code:"CHF",name:"Swiss Franc",countries:["CH"],flag:"🇨🇭"},
+  {symbol:"د.إ",code:"AED",name:"UAE Dirham",countries:["AE"],flag:"🇦🇪"},
+  {symbol:"﷼",code:"SAR",name:"Saudi Riyal",countries:["SA"],flag:"🇸🇦"},
+  {symbol:"₪",code:"ILS",name:"Israeli Shekel",countries:["IL"],flag:"🇮🇱"},
+  {symbol:"R$",code:"BRL",name:"Brazilian Real",countries:["BR"],flag:"🇧🇷"},
+  {symbol:"₱",code:"PHP",name:"Philippine Peso",countries:["PH"],flag:"🇵🇭"},
+  {symbol:"₫",code:"VND",name:"Vietnamese Dong",countries:["VN"],flag:"🇻🇳"},
+  {symbol:"RM",code:"MYR",name:"Malaysian Ringgit",countries:["MY"],flag:"🇲🇾"},
+  {symbol:"Rp",code:"IDR",name:"Indonesian Rupiah",countries:["ID"],flag:"🇮🇩"},
+  {symbol:"zł",code:"PLN",name:"Polish Zloty",countries:["PL"],flag:"🇵🇱"},
+  {symbol:"Kč",code:"CZK",name:"Czech Koruna",countries:["CZ"],flag:"🇨🇿"},
+  {symbol:"NT$",code:"TWD",name:"New Taiwan Dollar",countries:["TW"],flag:"🇹🇼"},
+  {symbol:"HK$",code:"HKD",name:"Hong Kong Dollar",countries:["HK"],flag:"🇭🇰"},
+];
+
+function searchCurrency(){
+  const sym=document.getElementById('symbolInput').value.trim();
+  const iata=document.getElementById('iataInput').value.trim().toUpperCase();
+  const el=document.getElementById('results');
+  if(!sym){el.innerHTML='<div class="empty">Enter a currency symbol above to get started.</div>';return}
+  let matches=CURRENCIES.filter(c=>c.symbol.toLowerCase()===sym.toLowerCase());
+  if(iata&&IATA_MAP[iata]){
+    const cc=IATA_MAP[iata];
+    const narrowed=matches.filter(c=>c.countries.includes(cc));
+    if(narrowed.length>0)matches=narrowed;
+  }
+  if(!matches.length){el.innerHTML=`<div class="no-result">No currency found for "<strong>${sym}</strong>"<br><span style="font-size:12px;margin-top:4px;display:block">Try: $ € £ ¥ ₹ ₩ ₺</span></div>`;return}
+  el.innerHTML=matches.map((c,i)=>`
+    <div class="result-card" style="animation-delay:${i*.06}s">
+      <div class="symbol-box">${c.symbol}</div>
+      <div class="res-info">
+        <div class="res-code">${c.code} — ${c.name}</div>
+        <div class="res-country">Used in: ${c.countries.join(', ')}</div>
+      </div>
+      <div class="flag">${c.flag}</div>
+    </div>`).join('');
+}
+
+function clearSearch(){
+  document.getElementById('symbolInput').value='';
+  document.getElementById('iataInput').value='';
+  document.getElementById('results').innerHTML='<div class="empty">Enter a currency symbol above to get started.</div>';
+}
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape')clearSearch()});
+</script>
+</body>
+</html>

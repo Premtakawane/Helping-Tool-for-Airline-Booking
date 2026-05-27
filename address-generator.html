@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Address Generator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    :root{
+      --bg:#f5f5f5;--card:#fff;--border:#e0e0e0;--text:#111;--muted:#888;
+      --accent:#111;--radius:8px;--font:'Inter',sans-serif;
+    }
+    body{font-family:var(--font);background:var(--bg);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:40px 20px 80px}
+    /* NAV */
+    nav{display:flex;gap:8px;margin-bottom:36px;border:1px solid var(--border);border-radius:var(--radius);padding:4px;background:#fff}
+    nav a,nav button{padding:8px 18px;border-radius:6px;font-family:var(--font);font-size:13px;font-weight:600;border:none;background:none;color:var(--muted);cursor:pointer;text-decoration:none;transition:all .15s}
+    nav a.active,nav button.active{background:var(--accent);color:#fff}
+    nav a:hover:not(.active),nav button:hover:not(.active){color:var(--text)}
+    /* CARD */
+    .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:28px;width:100%;max-width:640px}
+    h1{font-size:22px;font-weight:700;color:var(--text);margin-bottom:4px}
+    .subtitle{font-size:13px;color:var(--muted);margin-bottom:24px}
+    /* SEARCH DROPDOWN */
+    .search-wrap{position:relative;margin-bottom:16px}
+    .search-wrap input{width:100%;padding:11px 14px;border:1px solid var(--border);border-radius:var(--radius);font-family:var(--font);font-size:14px;color:var(--text);outline:none;transition:border .15s}
+    .search-wrap input:focus{border-color:var(--accent)}
+    .dropdown{position:absolute;top:calc(100% + 4px);left:0;right:0;background:#fff;border:1px solid var(--border);border-radius:var(--radius);max-height:220px;overflow-y:auto;z-index:99;display:none}
+    .dropdown.open{display:block}
+    .dd-item{padding:10px 14px;font-size:14px;cursor:pointer;color:var(--text);display:flex;align-items:center;gap:8px}
+    .dd-item:hover,.dd-item.active{background:#f5f5f5}
+    /* CONTROLS */
+    .controls{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
+    .count-wrap{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);border:1px solid var(--border);border-radius:var(--radius);padding:0 12px}
+    .count-wrap select{border:none;font-family:var(--font);font-size:13px;font-weight:600;color:var(--text);outline:none;cursor:pointer;padding:10px 0}
+    .btn{padding:10px 18px;border-radius:var(--radius);font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer;border:1px solid;transition:all .15s}
+    .btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+    .btn-primary:hover{background:#333}
+    .btn-ghost{background:#fff;color:var(--muted);border-color:var(--border)}
+    .btn-ghost:hover{color:var(--text);border-color:#bbb}
+    /* ADDRESS CARDS */
+    .addr-list{display:flex;flex-direction:column;gap:12px}
+    .addr-card{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;animation:fadeUp .25s ease both}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+    .addr-head{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#fafafa;border-bottom:1px solid var(--border)}
+    .addr-head-left{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--text)}
+    .copy-all{font-size:12px;color:var(--muted);cursor:pointer;border:1px solid var(--border);background:#fff;border-radius:4px;padding:3px 10px;font-family:var(--font);font-weight:500;transition:all .15s}
+    .copy-all:hover{color:var(--text);border-color:#aaa}
+    .addr-body{display:grid;grid-template-columns:1fr 1fr;gap:0}
+    .addr-field{padding:10px 16px;border-bottom:1px solid #f0f0f0;cursor:pointer;transition:background .1s}
+    .addr-field:last-child,.addr-field:nth-last-child(2):nth-child(odd){border-bottom:none}
+    .addr-field:hover{background:#fafafa}
+    .addr-field.full{grid-column:1/-1;border-bottom:none}
+    .field-label{font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:2px}
+    .field-val{font-size:14px;font-weight:500;color:var(--text)}
+    .field-val.copied{color:#16a34a}
+    /* EMPTY */
+    .empty{text-align:center;padding:40px 0;color:var(--muted);font-size:14px}
+    /* TOAST */
+    .toast{position:fixed;bottom:32px;left:50%;transform:translateX(-50%) translateY(10px);background:#111;color:#fff;padding:9px 20px;border-radius:6px;font-size:13px;font-weight:500;opacity:0;transition:all .2s;pointer-events:none;z-index:999}
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  </style>
+</head>
+<body>
+<nav>
+  <button class="active">Address Generator</button>
+  <a href="currency-identifier.html">Currency Identifier</a>
+  <a href="rotate-me.html">Rotate Image</a>
+</nav>
+
+<div class="card">
+  <h1>Address Generator</h1>
+  <p class="subtitle">Generate random addresses for any country. Click a field to copy.</p>
+
+  <!-- Searchable country picker -->
+  <div class="search-wrap" id="countryWrap">
+    <input type="text" id="countryInput" placeholder="Search country… e.g. United States, India" autocomplete="off" oninput="filterCountries()" onfocus="openDropdown()" onblur="closeDropdown()"/>
+    <div class="dropdown" id="countryDropdown"></div>
+  </div>
+
+  <div class="controls">
+    <div class="count-wrap">
+      Show
+      <select id="countSelect">
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="3" selected>3</option>
+        <option value="4">4</option>
+      </select>
+      addresses
+    </div>
+    <button class="btn btn-primary" onclick="generate()">Generate</button>
+    <button class="btn btn-ghost" onclick="clearAll()">Clear</button>
+  </div>
+
+  <div class="addr-list" id="addresses">
+    <div class="empty">Search a country above and hit Generate</div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Copied!</div>
+
+<script>
+const COUNTRIES = {
+  US:{flag:"🇺🇸",name:"United States",dialCode:"+1",streets:["Maple Ave","Oak Street","Pine Rd","Elm Blvd","Cedar Lane","Sunset Drive","Washington St","Lincoln Ave","Park Blvd","River Rd","Main Street","Broadway","5th Avenue","Liberty St","Willow Way"],streetNums:()=>rnd(100,9999),cities:["New York","Los Angeles","Chicago","Houston","Phoenix","Philadelphia","San Antonio","San Diego","Dallas","Austin","Denver","Seattle","Boston","Nashville"],states:["NY","CA","TX","FL","IL","PA","OH","GA","NC","MI","WA","CO","AZ","TN","MA"],zipFn:()=>rnd(10000,99999).toString()},
+  CA:{flag:"🇨🇦",name:"Canada",dialCode:"+1",streets:["Yonge Street","King Street","Queen Street","Dundas St","Bloor Street","Spadina Ave","Bay Street","College St","Gerrard St","Harbord St"],streetNums:()=>rnd(10,999),cities:["Toronto","Vancouver","Montreal","Calgary","Edmonton","Ottawa","Winnipeg","Quebec City","Hamilton"],states:["ON","BC","QC","AB","MB","SK","NS","NB"],stateName:"Province",zipFn:()=>{const l="ABCEGHJKLMNPRSTVXY",d="0123456789";return l[rnd(0,l.length-1)]+d[rnd(0,9)]+l[rnd(0,l.length-1)]+" "+d[rnd(0,9)]+l[rnd(0,l.length-1)]+d[rnd(0,9)]},zipLabel:"Postal Code"},
+  GB:{flag:"🇬🇧",name:"United Kingdom",dialCode:"+44",streets:["High Street","Church Lane","Victoria Road","Station Road","Green Lane","Park Avenue","Mill Road","King Street","Queen Street","Bridge Street"],streetNums:()=>rnd(1,200),cities:["London","Manchester","Birmingham","Glasgow","Leeds","Liverpool","Bristol","Edinburgh","Sheffield","Bradford"],states:["England","Scotland","Wales","Northern Ireland"],stateName:"Country",zipFn:()=>{const l=()=>String.fromCharCode(65+rnd(0,25));return l()+l()+rnd(1,99)+" "+rnd(1,9)+l()+l()},zipLabel:"Postcode"},
+  AU:{flag:"🇦🇺",name:"Australia",dialCode:"+61",streets:["George Street","Pitt Street","Market Street","King Street","Hunter Street","Elizabeth Street","Collins Street","Bourke Street","Flinders Lane","Queen Street"],streetNums:()=>rnd(1,300),cities:["Sydney","Melbourne","Brisbane","Perth","Adelaide","Gold Coast","Newcastle","Canberra","Hobart"],states:["NSW","VIC","QLD","WA","SA","TAS","ACT","NT"],zipFn:()=>rnd(1000,9999).toString(),zipLabel:"Postcode"},
+  IN:{flag:"🇮🇳",name:"India",dialCode:"+91",streets:["MG Road","Brigade Road","Linking Road","Park Street","Anna Salai","Banjara Hills","Connaught Place","Nehru Street","Rajpath","Sardar Patel Road"],streetNums:()=>rnd(1,500),cities:["Mumbai","Delhi","Bangalore","Hyderabad","Chennai","Kolkata","Pune","Ahmedabad","Jaipur","Surat","Lucknow","Kanpur"],states:["Maharashtra","Delhi","Karnataka","Telangana","Tamil Nadu","West Bengal","Gujarat","Rajasthan","UP"],zipFn:()=>rnd(100000,999999).toString(),zipLabel:"PIN Code"},
+  DE:{flag:"🇩🇪",name:"Germany",dialCode:"+49",streets:["Hauptstraße","Bahnhofstraße","Gartenstraße","Schillerstraße","Goethestraße","Kirchstraße","Bergstraße","Waldstraße","Ringstraße","Parkstraße"],streetNums:()=>rnd(1,100),cities:["Berlin","Hamburg","Munich","Cologne","Frankfurt","Stuttgart","Düsseldorf","Dortmund","Essen","Leipzig"],states:["Bavaria","Berlin","Hamburg","Saxony","NRW","Baden-Württemberg"],stateName:"State",zipFn:()=>rnd(10000,99999).toString()},
+  FR:{flag:"🇫🇷",name:"France",dialCode:"+33",streets:["Rue de la Paix","Avenue des Champs","Boulevard Haussmann","Rue Rivoli","Rue Saint-Honoré","Avenue Montaigne","Rue du Faubourg","Boulevard Saint-Germain","Rue de Rivoli","Avenue Victor Hugo"],streetNums:()=>rnd(1,200),cities:["Paris","Marseille","Lyon","Toulouse","Nice","Nantes","Strasbourg","Montpellier","Bordeaux","Lille"],states:["Île-de-France","PACA","Auvergne","Occitanie","Normandy","Bretagne"],stateName:"Region",zipFn:()=>rnd(10000,99999).toString()},
+  JP:{flag:"🇯🇵",name:"Japan",dialCode:"+81",streets:["Sakura Avenue","Ginza Street","Akihabara Blvd","Shibuya Crossing","Shinjuku Road","Harajuku Lane","Ueno Park Road","Asakusa Street","Ikebukuro Ave","Odaiba Drive"],streetNums:()=>rnd(1,50),cities:["Tokyo","Osaka","Kyoto","Yokohama","Nagoya","Sapporo","Fukuoka","Kobe","Sendai","Hiroshima"],states:["Tokyo","Osaka","Kyoto","Kanagawa","Aichi","Hokkaido","Fukuoka","Hyogo"],stateName:"Prefecture",zipFn:()=>rnd(100,999)+"-"+rnd(1000,9999)},
+  BR:{flag:"🇧🇷",name:"Brazil",dialCode:"+55",streets:["Avenida Paulista","Rua Augusta","Alameda Santos","Avenida Brasil","Rua Oscar Freire","Avenida Atlântica","Rua das Flores","Avenida Ipiranga","Rua Consolação","Avenida Rebouças"],streetNums:()=>rnd(1,3000),cities:["São Paulo","Rio de Janeiro","Brasília","Salvador","Fortaleza","Belo Horizonte","Manaus","Curitiba","Recife","Porto Alegre"],states:["SP","RJ","MG","BA","CE","RS","PR","AM","PE"],stateName:"State",zipFn:()=>rnd(10000,99999)+"-"+rnd(100,999),zipLabel:"CEP"},
+  MX:{flag:"🇲🇽",name:"Mexico",dialCode:"+52",streets:["Paseo de la Reforma","Insurgentes Sur","Av. Juárez","Av. Universidad","Calle Madero","Av. Hidalgo","Calzada de Tlalpan","Calle 5 de Mayo","Av. Revolución","Boulevard Díaz Ordaz"],streetNums:()=>rnd(1,500),cities:["Mexico City","Guadalajara","Monterrey","Puebla","Tijuana","León","Juárez","Torreón","Querétaro","Mérida"],states:["CDMX","Jalisco","NL","Puebla","BC","Guanajuato","Chihuahua","Coahuila"],stateName:"State",zipFn:()=>rnd(10000,99999).toString()},
+  IT:{flag:"🇮🇹",name:"Italy",dialCode:"+39",streets:["Via Roma","Via Veneto","Corso Italia","Via Nazionale","Via Condotti","Piazza Navona","Via del Corso","Via Toledo","Corso Garibaldi","Via Manzoni"],streetNums:()=>rnd(1,200),cities:["Rome","Milan","Naples","Turin","Palermo","Genoa","Bologna","Florence","Bari","Venice"],states:["Lazio","Lombardy","Campania","Piedmont","Sicily","Tuscany","Veneto","Emilia-Romagna"],stateName:"Region",zipFn:()=>rnd(10000,99999).toString()},
+  ES:{flag:"🇪🇸",name:"Spain",dialCode:"+34",streets:["Calle Mayor","Paseo de Gracia","Gran Vía","Calle Serrano","Avenida Diagonal","Calle Alcalá","Rambla Catalunya","Calle Fuencarral","Avenida Castellana","Calle Goya"],streetNums:()=>rnd(1,150),cities:["Madrid","Barcelona","Valencia","Seville","Zaragoza","Málaga","Murcia","Palma","Bilbao","Alicante"],states:["Madrid","Catalonia","Valencia","Andalusia","Aragon","Murcia","Basque Country"],stateName:"Region",zipFn:()=>rnd(10000,99999).toString()},
+  NL:{flag:"🇳🇱",name:"Netherlands",dialCode:"+31",streets:["Herengracht","Keizersgracht","Prinsengracht","Damrak","Leidsekade","Vondelstraat","Rokin","Kalverstraat","Nieuwendijk","Damstraat"],streetNums:()=>rnd(1,300),cities:["Amsterdam","Rotterdam","The Hague","Utrecht","Eindhoven","Tilburg","Groningen","Almere","Breda","Nijmegen"],states:["North Holland","South Holland","Utrecht","Gelderland","Noord-Brabant","Overijssel"],stateName:"Province",zipFn:()=>rnd(1000,9999)+" "+String.fromCharCode(65+rnd(0,25))+String.fromCharCode(65+rnd(0,25))},
+  SG:{flag:"🇸🇬",name:"Singapore",dialCode:"+65",streets:["Orchard Road","Marina Bay","Buona Vista","Queenstown","Bishan Street","Tampines Ave","Jurong East","Woodlands Drive","Bedok North","Clementi Road"],streetNums:()=>rnd(1,500),cities:["Singapore"],states:["Central","East","North","North-East","West"],stateName:"Region",zipFn:()=>rnd(100000,999999).toString()},
+  AE:{flag:"🇦🇪",name:"UAE",dialCode:"+971",streets:["Sheikh Zayed Road","Al Wasl Road","Jumeirah Beach Road","Dubai Marina Walk","Palm Jumeirah","Business Bay","Downtown Dubai","Deira Corniche","Khalid Lagoon","Al Reem Island"],streetNums:()=>rnd(1,200),cities:["Dubai","Abu Dhabi","Sharjah","Ajman","Ras Al Khaimah","Fujairah"],states:["Dubai","Abu Dhabi","Sharjah","Ajman","RAK","Fujairah"],stateName:"Emirate",zipFn:()=>rnd(10000,99999).toString()},
+};
+
+const countryList=Object.entries(COUNTRIES).map(([k,v])=>({code:k,...v}));
+let selectedCode=null;
+
+function rnd(a,b){return Math.floor(Math.random()*(b-a+1))+a}
+function pick(arr){return arr[rnd(0,arr.length-1)]}
+
+function genPhone(d){
+  if(d==="+1")return d+" ("+rnd(200,999)+") "+rnd(200,999)+"-"+rnd(1000,9999);
+  if(d==="+44")return d+" 7"+rnd(100,999)+" "+rnd(100,999)+rnd(100,999);
+  if(d==="+61")return d+" 4"+rnd(10,99)+" "+rnd(100,999)+" "+rnd(100,999);
+  if(d==="+91")return d+" "+rnd(6000,9999)+rnd(100000,999999);
+  if(d==="+49")return d+" "+rnd(150,999)+" "+rnd(1000000,9999999);
+  if(d==="+33")return d+" "+rnd(1,9)+" "+rnd(10,99)+" "+rnd(10,99)+" "+rnd(10,99)+" "+rnd(10,99);
+  if(d==="+81")return d+" "+rnd(10,99)+"-"+rnd(1000,9999)+"-"+rnd(1000,9999);
+  if(d==="+55")return d+" ("+rnd(11,99)+") "+rnd(90000,99999)+"-"+rnd(1000,9999);
+  if(d==="+52")return d+" "+rnd(200,999)+" "+rnd(100,999)+" "+rnd(1000,9999);
+  if(d==="+39")return d+" "+rnd(300,399)+" "+rnd(1000000,9999999);
+  if(d==="+34")return d+" "+rnd(600,699)+" "+rnd(100,999)+" "+rnd(100,999);
+  if(d==="+31")return d+" 6 "+rnd(10000000,99999999);
+  if(d==="+65")return d+" "+rnd(8000,9999)+" "+rnd(1000,9999);
+  if(d==="+971")return d+" 5"+rnd(0,9)+" "+rnd(100,999)+" "+rnd(1000,9999);
+  return d+" "+rnd(1000000000,9999999999);
+}
+
+// Dropdown logic
+function renderDropdown(items){
+  const dd=document.getElementById('countryDropdown');
+  dd.innerHTML=items.map(c=>`<div class="dd-item" onmousedown="selectCountry('${c.code}')">${c.flag} ${c.name}</div>`).join('');
+  dd.classList.toggle('open',items.length>0);
+}
+function filterCountries(){
+  const q=document.getElementById('countryInput').value.toLowerCase();
+  const filtered=countryList.filter(c=>c.name.toLowerCase().includes(q));
+  renderDropdown(filtered);
+}
+function openDropdown(){renderDropdown(countryList)}
+function closeDropdown(){setTimeout(()=>document.getElementById('countryDropdown').classList.remove('open'),150)}
+function selectCountry(code){
+  selectedCode=code;
+  document.getElementById('countryInput').value=COUNTRIES[code].flag+' '+COUNTRIES[code].name;
+  document.getElementById('countryDropdown').classList.remove('open');
+  generate();
+}
+
+function generate(){
+  if(!selectedCode){document.getElementById('addresses').innerHTML='<div class="empty">Please select a country first</div>';return}
+  const c=COUNTRIES[selectedCode];
+  const count=parseInt(document.getElementById('countSelect').value);
+  const list=document.getElementById('addresses');
+  list.innerHTML='';
+  for(let i=0;i<count;i++){
+    const street=pick(c.streets),num=c.streetNums(),city=pick(c.cities),state=pick(c.states),zip=c.zipFn(),phone=genPhone(c.dialCode);
+    const sn=c.stateName||'State',zl=c.zipLabel||'ZIP';
+    const fullAddr=`${num} ${street}, ${city}, ${state} ${zip}, ${c.name}`;
+    const card=document.createElement('div');
+    card.className='addr-card';
+    card.style.animationDelay=i*0.07+'s';
+    card.innerHTML=`
+      <div class="addr-head">
+        <div class="addr-head-left">${c.flag} ${c.name} — #${i+1}</div>
+        <button class="copy-all" onmousedown="copyVal(this,'${fullAddr}','copy-all')">Copy All</button>
+      </div>
+      <div class="addr-body">
+        <div class="addr-field" onclick="copyVal(this,'${num} ${street}')"><div class="field-label">Street</div><div class="field-val">${num} ${street}</div></div>
+        <div class="addr-field" onclick="copyVal(this,'${city}')"><div class="field-label">City</div><div class="field-val">${city}</div></div>
+        <div class="addr-field" onclick="copyVal(this,'${state}')"><div class="field-label">${sn}</div><div class="field-val">${state}</div></div>
+        <div class="addr-field" onclick="copyVal(this,'${zip}')"><div class="field-label">${zl}</div><div class="field-val">${zip}</div></div>
+        <div class="addr-field full" onclick="copyVal(this,'${phone}')"><div class="field-label">Phone</div><div class="field-val">${phone}</div></div>
+      </div>`;
+    list.appendChild(card);
+  }
+}
+
+function clearAll(){
+  selectedCode=null;
+  document.getElementById('countryInput').value='';
+  document.getElementById('countSelect').value='3';
+  document.getElementById('addresses').innerHTML='<div class="empty">Search a country above and hit Generate</div>';
+}
+
+function copyVal(el,text,type){
+  navigator.clipboard.writeText(text).then(()=>{
+    if(type==='copy-all'){el.textContent='Copied!';setTimeout(()=>el.textContent='Copy All',1500);return}
+    const v=el.querySelector('.field-val');
+    v.classList.add('copied');const orig=v.textContent;v.textContent='✓ Copied';
+    setTimeout(()=>{v.classList.remove('copied');v.textContent=orig},1400);
+  });
+  showToast();
+}
+function showToast(){const t=document.getElementById('toast');t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800)}
+</script>
+</body>
+</html>
